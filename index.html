@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>À Mesa · Escola Sabatina da IASD Central de Curitiba</title>
+<meta name="description" content="Classe À Mesa da Escola Sabatina da IASD Central de Curitiba: quiz da chamada, Corrida Missionária, ministérios e matrícula.">
+<meta name="theme-color" content="#FD8B5B">
+<link rel="icon" href="img/icone-192.png">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="dns-prefetch" href="https://identitytoolkit.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#FEFAF4}
+#aviso{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:80;background:#2F3634;color:#fff;border-radius:999px;padding:10px 20px;font:700 15px Nunito,sans-serif;max-width:calc(100% - 32px);text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+#aviso[hidden],#carregando[hidden],#teste[hidden]{display:none}
+#carregando{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(254,250,244,.75);font:800 17px Nunito,sans-serif;color:#5B2906}
+#carregando .bola{width:44px;height:44px;border-radius:50%;border:5px solid #F7BF94;border-top-color:#FD8B5B;animation:gira 0.9s linear infinite;margin-right:14px}
+@keyframes gira{to{transform:rotate(360deg)}}
+#teste{position:relative;z-index:60;background:#2F3634;color:#FEFAF4;font:700 14px/1.3 Nunito,sans-serif;text-align:center;padding:8px 12px}
+.erro-pagina{max-width:560px;margin:80px auto;padding:28px;border-radius:24px;background:#fff;text-align:center;font-family:Nunito,sans-serif;color:#2F3634;box-shadow:0 2px 0 #E1CBBA}
+.erro-pagina h1{font:700 28px Fredoka,sans-serif;color:#5B2906;margin:0 0 8px}
+.erro-pagina button,.erro-pagina a{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;border-radius:999px;border:0;background:#5B2906;color:#FEFAF4;font:800 17px Nunito,sans-serif;text-decoration:none;margin-top:16px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style id="estilo-pagina"></style>
+</head>
+<body>
+<div id="teste" hidden>Versão de teste · só dados fictícios</div>
+<main id="pagina"></main>
+<div id="carregando" hidden role="status"><span class="bola" aria-hidden="true"></span>Carregando…</div>
+<div id="aviso" role="status" hidden></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="paginas.js"></script>
+<script>
+{
+// ---------- Versão por aparelho ----------
+const telaPequena = matchMedia('(max-width: 767px)');
+const aparelho = () => (telaPequena.matches ? 'celular' : 'computador');
+const IMGS = {};
+
+// ---------- Mini motor das telas ----------
+class DCLogic {
+  constructor() { this.state = {}; }
+  setState(p) {
+    const n = typeof p === 'function' ? p(this.state || {}) : p;
+    this.state = Object.assign({}, this.state, n);
+    if (this.__agendar) this.__agendar();
+  }
+}
+const BOOL = new Set(['checked', 'disabled', 'selected', 'open', 'hidden', 'required', 'readonly', 'multiple']);
+const BURACO = /\{\{\s*([^}]+?)\s*\}\}/g;
+const INTEIRO = /^\{\{\s*([^}]+?)\s*\}\}$/;
+
+function valor(caminho, esc) {
+  if (caminho === 'true') return true;
+  if (caminho === 'false') return false;
+  const [primeiro, ...resto] = caminho.split('.');
+  let v;
+  for (const s of esc) { if (s && Object.prototype.hasOwnProperty.call(s, primeiro)) { v = s[primeiro]; break; } }
+  for (const k of resto) v = v == null ? undefined : v[k];
+  return v;
+}
+const texto = (str, esc) => str.replace(BURACO, (m, c) => { const v = valor(c, esc); return v == null || v === false ? '' : String(v); });
+const verdade = (v) => !!v && v !== 'false';
+
+function evento(nome, el) {
+  const t = nome.slice(2);
+  if (t === 'change') {
+    const tipo = (el.getAttribute('type') || '').toLowerCase();
+    if (el.localName === 'textarea' || (el.localName === 'input' && !['checkbox', 'radio', 'file'].includes(tipo))) return 'input';
+  }
+  return t;
+}
+function despachar(e) {
+  const h = this.__h && this.__h[e.type];
+  if (e.type === 'submit') e.preventDefault();
+  if (h) h(e);
+}
+function ligar(el) {
+  el.__tipos = el.__tipos || new Set();
+  for (const t in el.__h || {}) if (!el.__tipos.has(t)) { el.addEventListener(t, despachar); el.__tipos.add(t); }
+}
+function link(v) {
+  const m = /^([A-Za-z0-9-]+)\.dc\.html(?:#([A-Za-z0-9_-]+))?$/.exec(v);
+  if (m) return '#' + m[1] + (m[2] ? '~' + m[2] : '');
+  return v;
+}
+function construirFilhos(origem, esc, destino) { for (const n of origem.childNodes) construir(n, esc, destino); }
+function construir(n, esc, destino) {
+  if (n.nodeType === 3) { destino.appendChild(document.createTextNode(texto(n.nodeValue, esc))); return; }
+  if (n.nodeType !== 1) return;
+  const tag = n.localName;
+  const sc = tag === 'template' ? n.getAttribute('data-sc') : null;
+  if (sc === 'for') {
+    const lista = valor((INTEIRO.exec(n.getAttribute('list') || '') || [])[1] || '', esc);
+    const como = n.getAttribute('as');
+    if (Array.isArray(lista)) for (const item of lista) construirFilhos(n.content || n, [{ [como]: item }, ...esc], destino);
+    return;
+  }
+  if (sc === 'if') {
+    const c = (INTEIRO.exec(n.getAttribute('value') || '') || [])[1];
+    if (c && verdade(valor(c, esc))) construirFilhos(n.content || n, esc, destino);
+    return;
+  }
+  const el = document.createElementNS(n.namespaceURI, n.tagName.toLowerCase() === tag ? tag : n.localName);
+  for (const a of n.attributes) {
+    const nome = a.name;
+    if (nome.startsWith('hint-')) continue;
+    const inteiro = INTEIRO.exec(a.value.trim());
+    if (nome.startsWith('on')) {
+      if (inteiro) { const fn = valor(inteiro[1], esc); if (typeof fn === 'function') (el.__h = el.__h || {})[evento(nome, n)] = fn; }
+      continue;
+    }
+    let v;
+    if (inteiro) {
+      v = valor(inteiro[1], esc);
+      if (BOOL.has(nome)) { if (verdade(v)) el.setAttribute(nome, ''); continue; }
+      if (v == null || (v === false && !nome.startsWith('aria-'))) continue;
+      v = String(v);
+    } else v = texto(a.value, esc);
+    if (nome === 'src' && v.startsWith('img:')) v = IMGS[v.slice(4)] || '';
+    if (nome === 'href') { v = link(v); if (/^https?:/.test(v)) { el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener'); } }
+    el.setAttribute(nome, v);
+  }
+  construirFilhos(n, esc, el);
+  ligar(el);
+  destino.appendChild(el);
+}
+
+// Atualiza a tela sem recriar tudo (mantém foco, texto digitado e sanfonas abertas)
+function igualar(vivo, novo) {
+  if (vivo.nodeType !== novo.nodeType || vivo.nodeName !== novo.nodeName || vivo.namespaceURI !== novo.namespaceURI) { vivo.replaceWith(novo); return; }
+  if (vivo.nodeType === 3) { if (vivo.nodeValue !== novo.nodeValue) vivo.nodeValue = novo.nodeValue; return; }
+  for (const a of Array.from(vivo.attributes)) {
+    if (!novo.hasAttribute(a.name) && !(a.name === 'open' && vivo.localName === 'details')) vivo.removeAttribute(a.name);
+  }
+  for (const a of Array.from(novo.attributes)) if (vivo.getAttribute(a.name) !== a.value) vivo.setAttribute(a.name, a.value);
+  vivo.__h = novo.__h; ligar(vivo);
+  if (vivo.localName === 'input' || vivo.localName === 'textarea') {
+    const nv = novo.getAttribute('value');
+    if (nv !== null && vivo.value !== nv) vivo.value = nv;
+    if (vivo.type === 'checkbox' || vivo.type === 'radio') vivo.checked = novo.hasAttribute('checked');
+  }
+  igualarFilhos(vivo, novo);
+}
+function igualarFilhos(vivo, novo) {
+  const a = Array.from(vivo.childNodes), b = Array.from(novo.childNodes);
+  b.forEach((n, i) => { if (i < a.length) igualar(a[i], n); else vivo.appendChild(n); });
+  for (let i = b.length; i < a.length; i++) a[i].remove();
+}
+
+
+
+// ---------- Páginas ----------
+const raiz = document.getElementById('pagina');
+const estiloPagina = document.getElementById('estilo-pagina');
+const carregando = document.getElementById('carregando');
+if (window.CONFIG && CONFIG.teste) document.getElementById('teste').hidden = false;
+let atual = null, montada = null, versaoRota = 0;
+function aviso(t) {
+  const a = document.getElementById('aviso');
+  a.textContent = t; a.hidden = false;
+  clearTimeout(aviso.t); aviso.t = setTimeout(() => { a.hidden = true; }, 4000);
+}
+window.AVISO = aviso;
+function desmontar() {
+  if (atual && atual.componentWillUnmount) { try { atual.componentWillUnmount(); } catch (e) { console.error(e); } }
+  atual = null; montada = null;
+}
+function montar(p) {
+  const C = F[p.id](DCLogic);
+  const inst = new C();
+  const molde = document.createElement('template');
+  molde.innerHTML = p.tpl;
+  raiz.innerHTML = '';
+  let pendente = false;
+  const desenhar = () => {
+    let vals = {};
+    try { vals = inst.renderVals() || {}; } catch (e) { console.error(p.id, e); }
+    const frag = document.createDocumentFragment();
+    construirFilhos(molde.content, [vals, { G: window.G }], frag);
+    igualarFilhos(raiz, frag);
+  };
+  inst.__agendar = () => { if (pendente) return; pendente = true; queueMicrotask(() => { pendente = false; if (atual === inst) desenhar(); }); };
+  atual = inst;
+  desenhar();
+  if (inst.componentDidMount) { try { inst.componentDidMount(); } catch (e) { console.error(p.id, e); } }
+}
+window.REDESENHAR = () => { if (atual && atual.__agendar) atual.__agendar(); };
+function erroPagina(msg, tentar) {
+  raiz.innerHTML = '<div class="erro-pagina"><h1>Ops!</h1><p></p><button type="button">Tentar de novo</button><br><a href="#Inicio">Voltar ao início</a></div>';
+  raiz.querySelector('p').textContent = msg;
+  raiz.querySelector('button').addEventListener('click', tentar);
+}
+// Cada página fica num arquivo próprio (p/…js) e só é baixada quando alguém abre a página
+const PARA = (id) => (PAGINAS_ARQ[id] ? id : null);
+const baixando = {};
+function carregarPagina(id) {
+  if (F[id]) return Promise.resolve();
+  if (!baixando[id]) baixando[id] = new Promise((ok, falha) => {
+    const s = document.createElement('script');
+    s.src = PAGINAS_ARQ[id]; s.async = true;
+    s.onload = () => (F[id] ? ok() : falha(new Error('Não consegui abrir esta página.')));
+    s.onerror = () => { delete baixando[id]; s.remove(); falha(new Error('Não consegui abrir esta página. Confira a internet e tente de novo.')); };
+    document.head.appendChild(s);
+  });
+  return baixando[id];
+}
+async function rota() {
+  const minha = ++versaoRota;
+  // Link do e-mail de nova senha do Firebase: ?mode=resetPassword&oobCode=...
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('mode') === 'resetPassword' && qs.get('oobCode')) {
+    sessionStorage.setItem('amesa-oob', qs.get('oobCode'));
+    history.replaceState(null, '', location.pathname + '#Nova-senha');
+  }
+  const bruto = decodeURIComponent(location.hash.slice(1));
+  const [id, ancora] = bruto.split('~');
+  if (!id || !PARA(id)) { location.replace('#Inicio'); return; }
+  const base = id.replace(/-cel$/, '');
+  const certo = aparelho() === 'celular' && PARA(base + '-cel') ? base + '-cel' : base;
+  if (certo !== id) { location.replace('#' + certo + (ancora ? '~' + ancora : '')); return; }
+  if (montada === id && ancora) { const el = document.getElementById(ancora); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  // a bolinha de "Carregando…" só aparece se demorar (quando a página já tem dados guardados, abre na hora)
+  const mostrar = setTimeout(() => { if (minha === versaoRota) carregando.hidden = false; }, 250);
+  try {
+    const [destino] = await Promise.all([API.carregar(base), carregarPagina(id)]);
+    if (minha !== versaoRota) { clearTimeout(mostrar); return; }
+    if (destino && destino !== base) { clearTimeout(mostrar); carregando.hidden = true; location.replace('#' + destino); return; }
+  } catch (e) {
+    clearTimeout(mostrar);
+    if (minha !== versaoRota) return;
+    carregando.hidden = true; desmontar();
+    erroPagina(e.message || 'Não consegui carregar esta página.', rota);
+    return;
+  }
+  clearTimeout(mostrar);
+  carregando.hidden = true;
+  const p = PAGINAS.find((x) => x.id === id);
+  desmontar();
+  estiloPagina.textContent = p.estilo;
+  document.title = p.doc.replace(/ · (computador|celular)$/, '');
+  montar(p);
+  montada = id;
+  window.scrollTo(0, 0);
+  if (ancora) setTimeout(() => { const el = document.getElementById(ancora); if (el) el.scrollIntoView({ block: 'start' }); }, 80);
+}
+window.IR = (id) => { const alvo = '#' + id; if (location.hash === alvo) rota(); else location.hash = alvo; };
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a || !raiz.contains(a)) return;
+  const alvo = decodeURIComponent(a.getAttribute('href').slice(1));
+  if (!alvo || PAGINAS_ARQ[alvo.split('~')[0]]) return;
+  e.preventDefault();
+  const el = document.getElementById(alvo);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+window.addEventListener('hashchange', rota);
+telaPequena.addEventListener('change', () => rota());
+{ const id0 = decodeURIComponent(location.hash.slice(1)).split('~')[0]; if (PARA(id0)) carregarPagina(id0).catch(() => {}); }
+API.iniciar().finally(rota);
+}
+</script>
+</body>
+</html>
