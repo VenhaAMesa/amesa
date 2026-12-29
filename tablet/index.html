@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz da chamada · À Mesa (teste)</title>
+<meta name="claude:search" content="Quiz da chamada de uma classe de Escola Sabatina em versão de teste para tablet, que funciona sem internet. A pessoa busca o próprio nome, marca a presença e liga ou desliga as perguntas semanais, mensais e trimestrais, e a resposta fica guardada no aparelho até haver conexão. Um painel com PIN mostra a fila de envio. Parece um app de quiosque com mascote capivara, em coral e marfim.">
+<meta name="theme-color" content="#FD8B5B">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icone-192.png">
+<link rel="apple-touch-icon" href="img/icone-apple-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--coral:#FD8B5B;--marfim:#FEFAF4;--choc:#5B2906;--bege:#E1CBBA;--amend:#C09D83;--pess:#F7BF94;--gelo:#EAEFF2;--prata:#CACBD0;--graf:#2F3634;--sec:#6B6152;--verde:#1E7D6B;--turq:#2EB89E;--lar:#B04E1F;--verm:#A8322D}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--marfim);color:var(--graf);font:18px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;color:var(--choc);line-height:1.1;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--choc);outline-offset:3px}
+.tela[hidden],[hidden]{display:none!important}
+.pilula{min-height:56px;padding:0 26px;border-radius:999px;border:0;font-weight:800;font-size:18px;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.escura{background:var(--choc);color:var(--marfim)}.clara{background:#fff;border:2px solid var(--bege);color:var(--choc)}
+.pilula:disabled{background:var(--gelo);color:var(--sec);cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:4px 14px;border-radius:999px;background:#fff;font-size:15px;font-weight:700;color:var(--graf)}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--verde);flex:none}.chip.off i{background:var(--lar)}.chip.ind i{background:var(--azul,#567EE6)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#t-inicio{min-height:100vh;display:grid;grid-template-rows:auto 1fr}
+.faixa{background:var(--coral);clip-path:polygon(0 0,100% 0,100% 84%,0 100%);padding:18px 24px 64px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.faixa .logo{height:34px}
+.faixa .mesaque{width:210px;height:auto}
+.faixa .data{margin:0;font-family:Fredoka,sans-serif;font-weight:600;font-size:22px;color:var(--choc)}
+.busca{padding:8px 24px 28px;display:flex;flex-direction:column;gap:14px;max-width:720px;width:100%;margin:0 auto}
+.topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.cadeado{width:48px;height:48px;border-radius:50%;border:2px solid var(--bege);background:#fff;display:grid;place-items:center}
+.busca h1{font-size:44px}
+.busca p{margin:0}
+#q,#nasc{width:100%;min-height:68px;border-radius:22px;border:3px solid var(--bege);background:#fff;padding:0 22px;font:700 24px Nunito,sans-serif;color:var(--graf)}
+#nasc{max-width:320px;letter-spacing:.04em}
+.rotulo{font-weight:800;font-size:17px;color:var(--choc);margin-bottom:-6px}
+#q:focus{border-color:var(--coral);outline:none}
+#resultados{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+#resultados button{width:100%;min-height:72px;border:0;border-radius:20px;background:#fff;box-shadow:0 2px 0 var(--bege);display:flex;align-items:center;gap:14px;padding:10px 16px;text-align:left}
+.av{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font:700 20px Fredoka,sans-serif;flex:none}
+.nm{display:flex;flex-direction:column;flex:1}.nm b{font-size:20px;color:var(--choc)}.nm span{font-size:15px;color:var(--sec)}
+.ja{font-size:14px;font-weight:800;background:var(--gelo);color:var(--choc);border-radius:999px;padding:4px 12px}
+#dica{color:var(--sec);font-size:16px;min-height:24px}
+.link{background:none;border:0;padding:8px 0;font-weight:800;color:var(--choc);text-decoration:underline;text-underline-offset:4px;align-self:flex-start;min-height:44px}
+.teste{font-size:14px;color:var(--sec);margin-top:auto!important}
+@media (min-width:700px) and (orientation:portrait){
+ .faixa{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:10px 28px;padding:28px 40px 64px}
+ .faixa .mesaque{width:min(46%,300px);order:-1}
+ .busca{padding:12px 40px 36px;max-width:none}
+}
+@media (min-width:900px) and (orientation:landscape){
+ #t-inicio{grid-template-rows:none;grid-template-columns:40% 1fr}
+ .faixa{clip-path:polygon(0 0,100% 0,84% 100%,0 100%);padding:32px 12% 32px 32px;justify-content:center;gap:14px}
+ .faixa .mesaque{width:min(86%,380px)}
+ .busca{padding:28px 40px;justify-content:flex-start}
+}
+</style>
+<section class="tela" id="t-inicio">
+ <aside class="faixa">
+  <img class="logo" src="img/logo-branco.png" alt="À Mesa">
+  <img class="mesaque" src="img/mesaque-bora-responder.webp" alt="Mesaque, a capivara da classe, diz: Bora responder?">
+  <p class="data">Sábado <span class="d-sab"></span></p>
+ </aside>
+ <div class="busca">
+  <div class="topo">
+   <span class="chip st" role="status"><i></i><span></span></span>
+   <button class="cadeado" id="b-painel" aria-label="Painel da gerenciadora"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5B2906" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
+  </div>
+  <h1>Quiz da chamada</h1>
+  <p>Digite a sua data de nascimento e as primeiras letras do seu nome.</p>
+  <label class="rotulo" for="nasc">1. Data de nascimento</label>
+  <input id="nasc" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa">
+  <label class="rotulo" for="q">2. Seu nome</label>
+  <input id="q" type="search" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Pelo menos as 3 primeiras letras" aria-controls="resultados">
+  <ul id="resultados" aria-label="Nomes encontrados"></ul>
+  <p id="dica" aria-live="polite"></p>
+  <button class="link" id="b-matricula">Não encontrou seu nome? Solicite sua matrícula aqui</button>
+  <p class="teste">Versão de teste: os nomes são fictícios e o envio para a planilha é simulado.</p>
+ </div>
+</section>
+
+<style>
+#t-quiz{min-height:100vh;display:flex;flex-direction:column}
+.q-topo{background:var(--coral);clip-path:polygon(0 0,100% 0,100% 78%,0 100%);padding:14px 20px 40px}
+.q-topo .linha{display:flex;align-items:center;gap:12px;max-width:1240px;margin:0 auto;flex-wrap:wrap}
+.voltar{width:48px;height:48px;border-radius:50%;border:0;background:rgba(254,250,244,.45);display:grid;place-items:center;flex:none}
+.q-topo .quem{flex:1;display:flex;flex-direction:column}
+.q-topo small{font-size:15px;font-weight:700;color:var(--choc);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.q-topo h1{font-size:28px;line-height:1.1}
+.q-topo .chip{background:rgba(255,255,255,.85)}.q-topo .chip.ok{display:none}
+.q-topo .av{width:52px;height:52px;border:3px solid rgba(255,255,255,.9)}
+.mini-marca{font-size:13px;font-weight:800;border-radius:999px;padding:2px 10px;background:rgba(255,255,255,.85);color:var(--choc)}.mini-marca.dentro{background:#D5F1EA;color:var(--verde)}
+.naosou{background:#fff;border:0;border-radius:999px;padding:0 18px;font-weight:800;color:var(--choc);min-height:46px}
+.q-aviso{max-width:1240px;margin:0 auto;padding:0 20px;width:100%}
+.q-aviso p{margin:0 0 12px;background:#FEF3EA;border-radius:14px;padding:10px 14px;font-size:15px;color:var(--graf)}
+.grade{display:grid;gap:18px;padding:4px 20px 24px;max-width:1240px;margin:0 auto;width:100%;align-items:start}
+@media (min-width:900px) and (orientation:landscape){.grade{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}.col{display:flex;flex-direction:column}.col>.card:last-child{flex:1}}
+.col{display:grid;gap:18px}
+.card{background:#fff;border-radius:24px;padding:18px 18px 8px;box-shadow:0 2px 0 var(--bege)}
+.card header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.card h2{font-size:24px}
+.regra{font-size:14px;font-weight:800;color:var(--sec)}
+.pres{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pres-d{margin:8px 2px 12px;font-size:15px;color:var(--sec);min-height:22px}
+.op2{border:2px solid var(--bege);background:#fff;border-radius:18px;min-height:84px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:800 16px Nunito,sans-serif;color:var(--choc);cursor:pointer}
+.op2 svg{width:28px;height:28px}
+.op2[aria-checked=true]{background:var(--choc);border-color:var(--choc);color:#fff}
+.op2[aria-checked=true] svg{stroke:#fff}
+@media (max-width:600px){.pres{grid-template-columns:1fr 1fr}}
+.op{border:2px solid var(--gelo);background:#fff;border-radius:18px;padding:10px 14px;display:grid;grid-template-columns:26px minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:center;text-align:left;min-height:64px}
+.op .bola{width:26px;height:26px;border-radius:50%;border:3px solid var(--prata);display:grid;place-items:center;grid-row:1}
+.op[aria-checked=true] .bola::after{content:"";width:12px;height:12px;border-radius:50%;background:currentColor}
+.op b{display:block;font-size:18px}.op span{font-size:15px;color:var(--sec)}
+.item{width:100%;border:0;border-top:1px solid var(--gelo);background:none;display:grid;grid-template-columns:44px minmax(0,1fr) auto 60px;gap:12px;align-items:center;padding:14px 0;text-align:left}
+.item:first-of-type{border-top:0}
+.letra{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:700 20px Fredoka,sans-serif;color:var(--choc)}
+.item b{display:block;font-size:18px;color:var(--choc)}.item span{font-size:15px;color:var(--sec)}
+.selo{font-size:14px;font-weight:800;border-radius:999px;padding:4px 10px;background:var(--gelo);color:var(--choc);white-space:nowrap}
+.item[aria-checked=true] .selo.vale,.op[aria-checked=true] .selo.vale{background:var(--coral)}
+.op{align-content:start}.op b{grid-column:2;grid-row:1;min-width:0}.item .letra{color:var(--choc)}.op .selo{grid-column:3;grid-row:1;font-size:14px}.op .selo.vale{color:var(--choc)}.op .d{grid-column:2/4;grid-row:2;line-height:1.3}
+.subt{margin:2px 0 8px;font-size:15px;font-weight:800;color:var(--choc)}.subt span{font-weight:700;color:var(--sec)}
+.sem-itens{border-top:1px solid var(--gelo);margin-top:2px}
+.trilho{width:60px;height:34px;border-radius:999px;background:var(--prata);display:flex;align-items:center;padding:3px;transition:background .15s}
+.trilho::after{content:"";width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+[aria-checked=true]>.trilho{background:var(--coral)}[aria-checked=true]>.trilho::after{transform:translateX(26px)}
+.sub{margin:0 0 10px 56px;background:var(--marfim);border-radius:16px;padding:4px 14px}
+.sub .item{grid-template-columns:minmax(0,1fr) 60px;padding:10px 0}
+.rodape{position:sticky;bottom:0;margin-top:auto;background:#fff;box-shadow:0 -4px 16px rgba(91,41,6,.1);padding:12px 20px}
+.rodape .linha{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.vale-txt{flex:1;font-size:16px;color:var(--sec);margin:0}.vale-txt b{display:block;font:700 30px Fredoka,sans-serif;color:var(--choc)}.vale-txt .simbtn{display:block;padding:0;min-height:36px;font-size:15px}
+#t-quiz.sem-pts .vpts{display:none}
+#t-quiz.simula .selo.vale,#t-quiz.simula .item[aria-checked=true] .selo.vale{background:var(--gelo);color:var(--sec)}
+#t-quiz.simula .vale-txt b{color:var(--sec)}
+.q-aviso p.corrida{border-left:0}
+.corrida{margin:0 0 12px;background:#fff;border-radius:16px;padding:12px 16px;font-size:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.corrida .marca{font-size:14px;font-weight:800;border-radius:999px;padding:4px 12px;white-space:nowrap}
+.corrida.dentro .marca{background:var(--turq);color:var(--graf)}.corrida.fora .marca{background:var(--gelo);color:var(--choc)}
+.corrida span.txt{flex:1;min-width:220px}
+.simbtn{background:none;border:0;padding:6px 0;min-height:44px;font-weight:800;color:var(--choc);text-decoration:underline;text-underline-offset:4px}
+@media (max-width:600px){
+ .q-topo h1{font-size:24px}
+ .grade{padding-inline:12px}.card{padding-inline:14px}
+ .item{grid-template-columns:minmax(0,1fr) auto 60px;gap:10px}.item .letra{display:none}
+ .sub{margin-left:0}
+ #b-cancelar{display:none}.rodape .linha{flex-wrap:nowrap}.rodape .pilula{padding:0 18px}.vale-txt b{font-size:26px}
+}
+</style>
+<style>
+#t-aceite{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--marfim)}
+.aceite{background:#fff;border-radius:32px;padding:28px;max-width:560px;width:100%;display:flex;flex-direction:column;gap:14px}
+.aceite h1{font-size:34px;text-align:center}
+.ac-painel{background:var(--marfim);border-radius:22px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:12px}
+.aceite ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.aceite li{display:flex;gap:12px;align-items:center;font-size:17px;line-height:1.4}
+.aceite li .ic{flex:none;width:44px;height:44px;border-radius:50%;background:#FEF3EA;display:grid;place-items:center}
+.ac-termo{background:none;border:0;padding:4px 0;min-height:44px;font:800 16px Nunito,sans-serif;color:var(--choc);text-decoration:underline;text-underline-offset:4px;align-self:flex-start;cursor:pointer}
+.ac-ajuda{font-size:14px;color:var(--sec);margin:-4px 0 0}
+
+.acm{display:flex;gap:12px;align-items:center;min-height:60px;border:2px solid var(--bege);border-radius:18px;padding:12px 14px;background:#fff;font-weight:800;font-size:18px;text-align:left;width:100%}
+.acm[aria-checked=true]{border-color:var(--choc)}
+.acm i{width:28px;height:28px;border-radius:8px;border:2px solid var(--choc);display:grid;place-items:center;flex:none}
+.acm[aria-checked=true] i{background:var(--choc)}
+.acm[aria-checked=true] i::after{content:"";width:12px;height:7px;border:3px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+</style>
+<section class="tela" id="t-aceite" hidden>
+ <div class="aceite">
+  <h1>Antes da sua primeira chamada</h1>
+  <p style="margin:0;text-align:center;color:var(--sec)" id="ac-nome"></p>
+  <div class="ac-painel">
+  <ul>
+   <li><span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5B2906" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6M8 3h8v3H8zM6 5h12v16H6zM9 12l2 2 4-4"/></svg></span>Suas respostas vão para a chamada da classe e, se você estiver inscrito, para a Corrida.</li>
+   <li><span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5B2906" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3"/></svg></span>Só a secretaria vê o que você respondeu.</li>
+   <li><span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5B2906" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></span>No ranking da Corrida aparecem só o seu apelido e o seu avatar.</li>
+  </ul>
+  <button class="ac-termo" id="b-termo" type="button">Ler o termo completo</button>
+  <button class="acm" id="b-marca" role="checkbox" aria-checked="false"><i aria-hidden="true"></i>Li e concordo</button>
+  <p class="ac-ajuda">Isso aparece só na primeira vez.</p>
+  </div>
+  <button class="pilula escura" id="b-aceito" disabled>Responder a chamada</button>
+  <button class="link" id="b-agora-nao" style="align-self:center">Agora não</button>
+ </div>
+</section>
+
+<section class="tela" id="t-quiz" hidden>
+ <header class="q-topo">
+  <div class="linha">
+   <span id="q-av"></span>
+   <div class="quem"><h1 id="q-nome"></h1><small>Chamada do sábado <span class="d-sab"></span><span id="q-marca"></span></small></div>
+   <span class="chip st" role="status"><i></i><span></span></span>
+   <button class="naosou" id="b-naosou">Não sou eu</button>
+   <button id="b-voltar" hidden></button>
+  </div>
+ </header>
+ <div class="q-aviso" id="q-aviso"></div>
+ <div class="grade">
+  <div class="col">
+   <section class="card"><header><h2>Semanal</h2><span class="regra vpts">10 pts cada</span></header>
+    <div class="pres" id="q-pres" role="radiogroup" aria-label="Presença"></div>
+    <p class="pres-d" id="q-pres-d" aria-live="polite"></p>
+    <div id="q-sem" class="sem-itens"></div></section>
+  </div>
+  <div class="col">
+   <section class="card"><header><h2>Mensal</h2><span class="regra vpts">20 pts cada</span></header><div id="q-men"></div></section>
+   <section class="card"><header><h2>Trimestral</h2><span class="regra vpts">30 pts</span></header><div id="q-tri"></div></section>
+  </div>
+ </div>
+ <footer class="rodape"><div class="linha">
+  <p class="vale-txt" id="q-vale"></p>
+  <button class="pilula clara" id="b-cancelar">Voltar</button>
+  <button class="pilula escura" id="b-salvar" disabled>Escolha sua presença</button>
+ </div></footer>
+</section>
+
+<style>
+#t-ok{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--pess)}
+.ok{background:#fff;border-radius:32px;padding:28px;max-width:560px;width:100%;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.ok img{width:260px;max-width:70%;height:auto}
+.ok h1{font-size:38px}
+.pts{font:700 44px Fredoka,sans-serif;color:var(--choc);margin:0}
+.caixa{margin:0;border-radius:18px;padding:14px 16px;font-size:17px;text-align:left;width:100%}
+.caixa.off{background:#FDEBDD}.caixa.on{background:#DDF3EE}
+.conta{font-size:15px;color:var(--sec);margin:0}
+</style>
+<section class="tela" id="t-ok" hidden>
+ <div class="ok">
+  <img src="img/mesaque-resposta-registrada.webp" alt="Mesaque comemora: Resposta registrada com sucesso!">
+  <h1 id="ok-nome">Obrigado!</h1>
+  <p class="pts" id="ok-pts">+0 pts</p>
+  <p id="ok-quando" style="margin:0;font-size:17px;font-weight:700;color:var(--choc)"></p>
+  <p class="caixa" id="ok-caixa"></p>
+  <p class="conta" id="ok-convite" hidden></p>
+  <button class="pilula escura" id="b-proxima">Próxima pessoa</button>
+  <p class="conta" id="ok-conta" aria-live="polite"></p>
+ </div>
+</section>
+
+<style>
+#t-painel{min-height:100vh}
+.p-topo{background:var(--choc);color:var(--marfim);clip-path:polygon(0 0,100% 0,100% 80%,0 100%);padding:18px 24px 56px}
+.p-topo .linha{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.p-topo img{width:92px;height:auto}
+.p-topo h1{color:var(--marfim);font-size:34px;flex:1}
+.p-topo p{margin:4px 0 0;font-size:16px;color:var(--bege)}
+.p-corpo{max-width:1100px;margin:0 auto;padding:0 24px 40px;display:grid;gap:20px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.num{background:#fff;border-radius:20px;padding:16px 18px;box-shadow:0 2px 0 var(--bege)}
+.num b{display:block;font:700 38px Fredoka,sans-serif;color:var(--choc);line-height:1.1}
+.num span{font-size:15px;color:var(--sec)}
+.num.alerta b{color:var(--lar)}
+.acoes{display:flex;flex-wrap:wrap;gap:12px}
+.bloco{background:#fff;border-radius:24px;padding:18px;box-shadow:0 2px 0 var(--bege)}
+.bloco h2{font-size:22px;margin-bottom:8px}
+.bloco p{margin:0 0 8px;font-size:16px}
+.bloco .item{grid-template-columns:minmax(0,1fr) 60px}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th{text-align:left;font-size:14px;color:var(--sec);font-weight:800;padding:8px 6px;border-bottom:2px solid var(--gelo)}
+td{padding:10px 6px;border-bottom:1px solid var(--gelo)}
+.sit{font-size:14px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.sit.p{background:#FDEBDD;color:var(--lar)}.sit.e{background:#DDF3EE;color:var(--verde)}
+.vazio{color:var(--sec);font-size:16px}
+.perigo{color:var(--verm);border-color:#E9C4C0}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--gelo)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--sec);font-size:13px}}
+</style>
+<section class="tela" id="t-painel" hidden>
+ <header class="p-topo"><div class="linha">
+  <img src="img/mesaque-to-de-olho.webp" alt="Mesaque diz: Tô de olho">
+  <div style="flex:1"><h1>Painel do tablet</h1><p>Só a gerenciadora vê esta tela.</p></div>
+  <button class="pilula clara" id="b-sair">Voltar ao quiz</button>
+ </div></header>
+ <div class="p-corpo">
+  <div class="nums" id="p-nums"></div>
+  <div class="acoes">
+   <button class="pilula escura" id="b-enviar">Enviar agora</button>
+   <button class="pilula clara" id="b-lista">Atualizar lista de matriculados</button>
+   <button class="pilula clara" id="b-copiar">Copiar respostas (planilha)</button>
+   <button class="pilula clara" id="b-instalar" hidden>Instalar no tablet</button>
+  </div>
+  <section class="bloco">
+   <h2>Testar sem internet</h2>
+   <p>Ligue para o tablet agir como se estivesse sem internet, sem precisar tirar o Wi-Fi. As respostas ficam na fila até você desligar.</p>
+   <button class="item" id="b-sim" role="switch" aria-checked="false"><span><b>Fingir que está sem internet</b><span id="sim-txt">Desligado: usa a internet de verdade do tablet.</span></span><span class="trilho"></span></button>
+  </section>
+  <section class="bloco">
+   <h2>Respostas guardadas neste tablet</h2>
+   <div id="p-lista"></div>
+  </section>
+  <section class="bloco">
+   <h2>Formulário de matrícula</h2>
+   <p>Cole o link do formulário de matrícula (o endereço do Apps Script que termina em ?form=matricula). Ele vira o QR code de "Solicite sua matrícula aqui", que a pessoa abre no próprio celular.</p>
+   <form id="f-link" style="display:flex;gap:10px;flex-wrap:wrap"><input id="link-mat" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec?form=matricula" aria-label="Link do formulário de matrícula" style="flex:1;min-width:260px;min-height:56px;border-radius:16px;border:3px solid var(--bege);padding:0 14px;font:16px Nunito,sans-serif"><button class="pilula escura">Salvar link</button></form>
+   <p id="link-status" style="margin-top:8px"></p>
+  </section>
+  <section class="bloco">
+   <h2>Sobre este teste</h2>
+   <p id="p-inst"></p>
+   <p>Para testar os dois casos: Ana Clara, Bruno e Gabriela estão inscritos na Corrida; Daniel, Felipe, Isabela e Larissa não. Na primeira resposta de cada pessoa aparece o aceite.</p>
+   <p>PIN de teste: 1234. No site de verdade o painel abre com o seu login de gerenciadora, e o envio vai para a aba Respostas da planilha.</p>
+   <button class="pilula clara perigo" id="b-apagar">Apagar respostas de teste</button>
+  </section>
+ </div>
+</section>
+
+<style>
+dialog{border:0;border-radius:28px;padding:24px;max-width:420px;width:calc(100% - 32px);background:#fff;color:var(--graf)}
+dialog::backdrop{background:rgba(47,54,52,.55)}
+dialog h2{font-size:26px;margin-bottom:6px}
+dialog p{margin:0 0 12px;font-size:16px;color:var(--sec)}
+.pontos{display:flex;gap:14px;justify-content:center;margin:8px 0 16px}
+.pontos i{width:20px;height:20px;border-radius:50%;border:3px solid var(--choc)}.pontos i.c{background:var(--choc)}
+.teclado{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.teclado button{min-height:64px;border-radius:18px;border:0;background:var(--gelo);font:700 26px Fredoka,sans-serif;color:var(--choc)}
+.erro{color:var(--verm)!important;font-weight:800;min-height:24px}
+.dl-acoes{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+dialog input{width:100%;min-height:58px;border-radius:16px;border:3px solid var(--bege);padding:0 16px;font:700 20px Nunito,sans-serif}
+textarea{width:100%;height:160px;font:13px/1.4 ui-monospace,monospace;border-radius:12px;border:2px solid var(--bege);padding:8px}
+.qr{display:grid;place-items:center;margin:4px 0 12px}.qr svg{width:220px;height:220px;background:#fff}
+a.pilula{text-decoration:none}
+#aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--graf);color:#fff;border-radius:999px;padding:12px 22px;font-weight:700;font-size:16px;max-width:calc(100% - 32px);text-align:center;z-index:9}
+</style>
+<dialog id="d-pin" aria-labelledby="pin-t">
+ <h2 id="pin-t">PIN da gerenciadora</h2>
+ <p>Para abrir o painel do tablet. No teste, o PIN é 1234.</p>
+ <div class="pontos" id="pin-pontos" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+ <p class="erro" id="pin-erro" aria-live="assertive"></p>
+ <div class="teclado" id="pin-tec"></div>
+ <div class="dl-acoes"><button class="pilula clara" id="pin-cancelar">Cancelar</button></div>
+</dialog>
+<dialog id="d-mat" aria-labelledby="mat-t">
+ <h2 id="mat-t">Solicite sua matrícula</h2>
+ <p>O quiz da chamada é para quem já tem matrícula na classe À Mesa. Faça a sua pelo formulário: assim que a secretaria confirmar, seu nome aparece aqui.</p>
+ <div class="qr" id="mat-qr"></div>
+ <p id="mat-txt" style="color:var(--graf)"></p>
+ <div class="dl-acoes"><button class="pilula escura" id="mat-fechar">Fechar</button></div>
+</dialog>
+<dialog id="d-termo" aria-labelledby="termo-t">
+ <h2 id="termo-t">Termos de uso e privacidade</h2>
+ <p>Aponte a câmera do seu celular para o código e leia o termo completo no seu celular.</p>
+ <div class="qr" id="termo-qr"></div>
+ <p id="termo-url" style="color:var(--graf);font-size:14px;overflow-wrap:anywhere"></p>
+ <div class="dl-acoes"><button class="pilula escura" id="termo-fechar">Fechar</button></div>
+</dialog>
+<dialog id="d-conf" aria-labelledby="conf-t">
+ <h2 id="conf-t">Apagar as respostas de teste?</h2>
+ <p>Isso apaga todas as respostas guardadas neste aparelho, inclusive as que ainda não foram enviadas. Não dá para desfazer.</p>
+ <div class="dl-acoes"><button class="pilula clara" id="conf-nao">Cancelar</button><button class="pilula escura" id="conf-sim">Apagar</button></div>
+</dialog>
+<dialog id="d-copia" aria-labelledby="copia-t">
+ <h2 id="copia-t">Respostas em formato de planilha</h2>
+ <p id="copia-txt">Copiadas. Cole numa planilha do Google para conferir.</p>
+ <textarea id="copia-area" readonly aria-label="Respostas separadas por ponto e vírgula"></textarea>
+ <div class="dl-acoes"><button class="pilula escura" id="copia-ok">Fechar</button></div>
+</dialog>
+<div id="aviso" role="status" hidden></div>
+
+<script src="qrcode.js"></script>
+<script src="../config.js" onerror="window.CONFIG = window.CONFIG || {}"></script>
+<script>
+{
+// Quem está inscrito na Corrida Missionária (no teste, por número da pessoa).
+const NA_CORRIDA = [1, 2, 3, 5, 7, 8, 10, 12, 14, 15, 18, 20, 22, 25, 27, 29];
+// Nomes fictícios, só para o teste. No site de verdade a lista vem da aba Pessoas e só baixa com o login da gerenciadora.
+let PESSOAS = [
+ ['Ana Clara Ribeiro','Aninha','14/03/1998'], ['Bruno Henrique Lopes','Brunão','11/03/2004'], ['Camila Duarte','Cami','21/01/1994'],
+ ['Daniel Moreira','Dani','27/09/1995'], ['Eduarda Fontes','Duda','12/10/1993'], ['Felipe Araújo','Lipe','17/04/1993'],
+ ['Gabriela Nunes','Gabizinha','03/07/2005'], ['Henrique Tavares','Rique','03/04/1994'], ['Isabela Martins','Isa','18/07/1993'],
+ ['João Pedro Almeida','JP','27/10/1995'], ['Larissa Campos','Lari','08/11/2010'], ['Lucas Ferreira','Luquinhas','02/10/2010'],
+ ['Mariana Prado','Mari','13/01/1999'], ['Mateus Rocha','Teteu','02/09/1996'], ['Natália Gomes','Nati','10/07/1996'],
+ ['Otávio Lima','Tavinho','18/02/2010'], ['Paula Vieira','Paulinha','10/09/1997'], ['Rafael Antunes','Rafinha','04/10/2010'],
+ ['Sara Mendes','Sasá','21/04/2003'], ['Thiago Barbosa','Thi','04/09/1994'], ['Vitória Cardoso','Vivi','19/01/1998'],
+ ['Yasmin Teixeira','Yas','16/11/2009'], ['Samuel Pires','Samuca','14/06/2006'], ['Letícia Moura','Lelê','19/08/2003'],
+ ['Gustavo Reis','Guga','10/04/1997'], ['Beatriz Antunes','Bia','23/04/1994'], ['Pedro Henrique Dias','PH','19/05/2008'],
+ ['Júlia Carvalho','Jujuba','16/06/2006'], ['Rodrigo Siqueira','Digão','10/10/1994'], ['Clara Bittencourt','Clarinha','04/09/2005'],
+ ['Ana Beatriz Lopes','Bia Lopes','14/03/1998']
+].map(([nome, apelido, nasc], i) => ({ id: 'T' + String(i + 1).padStart(2, '0'), nome, apelido, nasc, corrida: NA_CORRIDA.includes(i + 1) }));
+
+// Quando o Apps Script existir, o endereço dele entra aqui e o envio deixa de ser simulado.
+const API_URL = (window.CONFIG && window.CONFIG.api) || ''; // vem do config.js do site (mesma URL do Apps Script)
+// Link do formulário de matrícula (Apps Script ...?form=matricula). Também pode ser colado no painel do tablet.
+const LINK_MATRICULA = '';
+const CHAVE = 'amesa-quiz-teste-v1';
+const PIN = '1234';
+const CORES = [['#FD8B5B','#5B2906'],['#2EB89E','#2F3634'],['#F7BF94','#5B2906'],['#567EE6','#FFFFFF'],['#C09D83','#2F3634'],['#5B2906','#FEFAF4']];
+const PRES = [
+ ['classe','Presença','Você está presente na classe À Mesa.','#5B2906','#FD8B5B'],
+ ['outra','Presente em outra unidade','Estou presente em outra unidade de ação.','#B04E1F','#F99E76'],
+ ['online','On-line','Você esteve presente pelas plataformas digitais.','#1E7D6B','#2EB89E'],
+ ['ausente','Ausente','Você esteve ausente da Escola Sabatina.','#A8322D','#C09D83']
+];
+const SEM = [['comunhao','C','Comunhão','Você estudou a Bíblia e a lição diariamente?',10],['missao','M','Missão','Você testemunhou de Cristo ou entregou literatura missionária?',10]];
+const MEN = [['discipulando','D','Discipulando','Você está discipulando alguém por meio de estudos bíblicos?',20],['batizando','B','Batizando','Você ajudou a levar alguém ao batismo neste mês?',20],['ensinando','E','Ensinando','Você está ensinando um novo na fé, na missão e nos princípios da igreja?',20]];
+const TRI = [['licao','L','Tem lição','Você tem a lição da Escola Sabatina, física ou digital?',30]];
+const ITENS = [...SEM, ...MEN, ...TRI].map(x => x[0]);
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => document.querySelectorAll(s);
+const dois = (n) => String(n).padStart(2, '0');
+const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const novoId = () => { try { return crypto.randomUUID(); } catch (e) { return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); } };
+const naJanela = window.top !== window;
+
+function vazio() { return { respostas: [], simSemInternet: false, ultimaSync: null, listaEm: null, linkMatricula: '', aceites: {} }; }
+function carregar() {
+  try { const s = JSON.parse(localStorage.getItem(CHAVE) || 'null'); if (s && Array.isArray(s.respostas)) return { ...vazio(), ...s }; } catch (e) {}
+  return vazio();
+}
+let db = carregar();
+// Com o servidor ligado, a lista de matriculados vem da planilha (baixada com o PIN) e fica guardada no tablet para funcionar sem internet
+const daLista = () => { if (API_URL && db.lista && db.lista.length) PESSOAS = db.lista.map((p) => ({ id: p.id, nome: p.nome, apelido: p.apelido, nasc: p.nasc, corrida: p.corrida, aceitou: !!p.aceitou, ja: p.ja, antes: p.antes || { mes: {}, tri: {} }, menor: p.menor })); };
+daLista();
+async function api(acao, dados, espera) {
+  // sem resposta em alguns segundos (Wi-Fi sem internet, sinal fraco), desiste em vez de ficar "Conferindo…" para sempre
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const t = ctl ? setTimeout(() => ctl.abort(), espera || 15000) : 0;
+  let r;
+  try { r = await fetch(API_URL, { method: 'POST', signal: ctl ? ctl.signal : undefined, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ acao, dados, aparelho: 'tablet-' + (db.aparelho || (db.aparelho = Math.random().toString(36).slice(2))) }) }); }
+  catch (e) { const x = new Error('Sem internet agora.'); x.codigo = 'rede'; throw x; }
+  finally { clearTimeout(t); }
+  const j = await r.json();
+  if (!j.ok) { const e = new Error(j.erro || 'Erro no servidor'); e.codigo = j.codigo; throw e; }
+  return j;
+}
+async function baixarLista(pin, espera) {
+  const j = await api('tabletLista', { pin }, espera);
+  db.pin = pin; db.lista = j.pessoas; db.listaSabado = j.sabado; db.listaEm = new Date().toISOString(); guardar(); daLista();
+  return j.pessoas.length;
+}
+function guardar() {
+  try { localStorage.setItem(CHAVE, JSON.stringify(db)); return true; }
+  catch (e) { aviso('Não consegui guardar no aparelho. Avise a secretaria.'); return false; }
+}
+
+function janela() {
+  const agora = new Date();
+  const fecha = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + ((4 - agora.getDay() + 7) % 7), 23, 59, 59);
+  if (fecha < agora) fecha.setDate(fecha.getDate() + 7);
+  const sab = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate() - 5);
+  return { sab, fecha, chave: sab.getFullYear() + '-' + dois(sab.getMonth() + 1) + '-' + dois(sab.getDate()) };
+}
+const dm = (iso) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
+const hora = (iso) => { const d = new Date(iso); return dois(d.getDate()) + '/' + dois(d.getMonth() + 1) + ' ' + dois(d.getHours()) + ':' + dois(d.getMinutes()); };
+const tri = (iso) => iso.slice(0, 4) + '-T' + (Math.floor((+iso.slice(5, 7) - 1) / 3) + 1);
+
+const atuais = () => db.respostas.filter((r) => r.status !== 'substituida');
+const pendentes = () => atuais().filter((r) => r.status === 'pendente');
+const daSemana = (pid) => atuais().find((r) => r.pessoa_id === pid && r.sabado === janela().chave);
+function jaContou(pid, item) {
+  const k = janela().chave;
+  const pp = PESSOAS.find((x) => x.id === pid);
+  if (pp && pp.antes && db.listaSabado === k && (item === 'licao' ? pp.antes.tri.licao : pp.antes.mes[item])) return true;
+  return atuais().some((r) => r.pessoa_id === pid && r.sabado !== k && r[item] &&
+    (item === 'licao' ? tri(r.sabado) === tri(k) : r.sabado.slice(0, 7) === k.slice(0, 7)));
+}
+const online = () => navigator.onLine && !db.simSemInternet;
+
+let simula = false;
+const linkMat = () => db.linkMatricula || LINK_MATRICULA;
+let tela = 't-inicio', pessoa = null, resp = null, enviando = false, ultimoToque = Date.now(), contagem = null, promptInstalar = null;
+
+function mostrar(id) { tela = id; $$('.tela').forEach((t) => { t.hidden = t.id !== id; }); window.scrollTo(0, 0); }
+let avisoT;
+function aviso(txt) { const a = $('#aviso'); a.textContent = txt; a.hidden = false; clearTimeout(avisoT); avisoT = setTimeout(() => { a.hidden = true; }, 4200); }
+
+function status() {
+  const n = pendentes().length;
+  let cls = '', txt;
+  if (!online()) { cls = 'off'; txt = 'Sem internet' + (n ? ' · ' + n + (n > 1 ? ' guardadas' : ' guardada') + ' no tablet' : ''); }
+  else if (enviando) { cls = 'ind'; txt = 'Enviando ' + n + '…'; }
+  else { txt = n ? 'On-line · ' + n + ' na fila' : 'On-line · tudo enviado'; if (!n) cls = 'ok'; }
+  $$('.st').forEach((c) => { c.className = 'chip st ' + cls; c.lastElementChild.textContent = txt; });
+  if (tela === 't-painel') painel();
+}
+function datas() { const j = janela(); $$('.d-sab').forEach((e) => { e.textContent = dm(j.chave); }); }
+
+// ---------- Início: busca de nome ----------
+function avatar(p) { const n = parseInt(p.id.slice(1), 10) || 0; const [bg, cor] = CORES[n % CORES.length]; const ini = p.nome.split(' ').filter(Boolean); return '<span class="av" style="background:' + bg + ';color:' + cor + '" aria-hidden="true">' + esc((ini[0][0] + (ini.length > 1 ? ini[ini.length - 1][0] : '')).toUpperCase()) + '</span>'; }
+// Sem login, o nome aparece só com o primeiro nome completo e as iniciais do resto (Ana C. R.).
+function curto(nome) { const ps = String(nome || '').trim().split(/\s+/); const resto = ps.slice(1).filter((w) => ['da', 'de', 'do', 'das', 'dos', 'e'].indexOf(w.toLowerCase()) < 0); return [ps[0] || ''].concat(resto.map((w) => w.charAt(0).toUpperCase() + '.')).join(' '); }
+function quandoTexto(d) { const z = (n) => String(n).padStart(2, '0'); return ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.getDay()] + ' ' + z(d.getDate()) + '/' + z(d.getMonth() + 1) + ', às ' + d.getHours() + 'h' + z(d.getMinutes()); }
+function mascaraData(v) { const d = String(v || '').replace(/\D/g, '').slice(0, 8); return d.length > 4 ? d.slice(0, 2) + '/' + d.slice(2, 4) + '/' + d.slice(4) : d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d; }
+function dataOk(v) { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v || ''); if (!m) return false; const d = new Date(+m[3], +m[2] - 1, +m[1]); return d.getDate() === +m[1] && d.getMonth() === +m[2] - 1 && +m[3] > 1900 && d < new Date(); }
+// Busca segura: primeiro a data de nascimento; depois o começo do nome (mínimo 3 letras).
+// O nome completo só aparece quando sobra uma única pessoa com aquela data e aquele começo de nome.
+function buscar() {
+  const nasc = $('#nasc').value, q = norm($('#q').value.trim()).replace(/\s+/g, ' ');
+  const ul = $('#resultados'); ul.innerHTML = '';
+  $('#b-matricula').textContent = 'Não encontrou seu nome? Solicite sua matrícula aqui';
+  if (!dataOk(nasc)) { $('#dica').textContent = q ? 'Primeiro, digite a sua data de nascimento.' : (nasc.length === 10 ? 'Confira a data: use dia/mês/ano.' : ''); return; }
+  if (q.replace(/[^a-z]/g, '').length < 3) { $('#dica').textContent = 'Agora digite pelo menos as 3 primeiras letras do seu nome.'; return; }
+  const cand = PESSOAS.filter((p) => p.nasc === nasc && norm(p.nome).replace(/\s+/g, ' ').startsWith(q));
+  const exato = cand.filter((p) => norm(p.nome).replace(/\s+/g, ' ') === q);
+  const um = cand.length === 1 ? cand[0] : (exato.length === 1 ? exato[0] : null);
+  if (um) {
+    ul.innerHTML = '<li><button data-id="' + um.id + '">' + avatar(um) + '<span class="nm"><b>' + esc(curto(um.nome)) + '</b><span>É você? Toque para continuar</span></span>' + ((daSemana(um.id) || (um.ja && db.listaSabado === janela().chave)) ? '<span class="ja">já respondeu · alterar</span>' : '') + '</button></li>';
+    $('#dica').textContent = '';
+    $('#b-matricula').textContent = 'Não é você? Solicite sua matrícula';
+  } else {
+    $('#dica').textContent = cand.length ? 'Continue digitando o seu nome…' : 'Não encontrei. Confira a data e como escreveu, ou solicite sua matrícula aqui embaixo.';
+  }
+}
+function inicio() { const dt = $('#d-termo'); if (dt && dt.open) dt.close(); $('#q').value = ''; $('#nasc').value = ''; buscar(); mostrar('t-inicio'); status(); }
+
+// ---------- Quiz ----------
+let aguardando = null;
+function pedirAceite(p) {
+  aguardando = p;
+  $('#ac-nome').textContent = curto(p.nome);
+  $('#b-marca').setAttribute('aria-checked', 'false');
+  $('#b-aceito').disabled = true;
+  mostrar('t-aceite');
+}
+function abrirQuiz(p) {
+  if (!p.aceitou && !(db.aceites || {})[p.id]) { pedirAceite(p); return; }
+  pessoa = p;
+  const ant = daSemana(p.id);
+  if (ant) { resp = {}; ['presenca', 'assinatura', ...ITENS].forEach((k) => { resp[k] = ant[k]; }); }
+  else {
+    resp = { presenca: null, assinatura: false };
+    ITENS.forEach((k) => { resp[k] = false; });
+    // o que já foi marcado antes volta marcado: Discipulando no mesmo mês; lição e assinatura no mesmo trimestre (dá para desmarcar)
+    const k = janela().chave, recentes = atuais().filter((r) => r.pessoa_id === p.id && r.sabado !== k).sort((a, b) => (a.sabado < b.sabado ? 1 : -1));
+    if (recentes.some((r) => r.discipulando && r.sabado.slice(0, 7) === k.slice(0, 7))) resp.discipulando = true;
+    const antesTri = recentes.filter((r) => r.licao && tri(r.sabado) === tri(k));
+    if (antesTri.length) { resp.licao = true; resp.assinatura = !!antesTri[0].assinatura; }
+  }
+  $('#q-nome').textContent = curto(p.nome);
+  simula = false;
+  $('#q-av').innerHTML = avatar(p);
+  $('#q-marca').innerHTML = p.corrida ? '<span class="mini-marca dentro">Na Corrida</span>' : '<span class="mini-marca">Fora da Corrida</span>';
+  $('#q-aviso').innerHTML = (ant ? '<p>Você já respondeu neste tablet (' + esc(hora(ant.respondido_em)) + '). Pode mudar o que quiser e salvar de novo.</p>' : '')
+    + (!ant && (jaContou(p.id, 'discipulando') || jaContou(p.id, 'licao')) ? '<p>Já veio marcado porque você marcou antes: ' + [jaContou(p.id, 'discipulando') ? 'Discipulando' : '', jaContou(p.id, 'licao') ? 'Tem lição' : ''].filter(Boolean).join(' e ') + '. Não conta de novo. Se mudou, é só desmarcar.</p>' : '');
+  ultimoToque = Date.now();
+  quiz(); mostrar('t-quiz'); status();
+}
+function pontos() {
+  let t = resp.presenca && resp.presenca !== 'ausente' ? 10 : 0;
+  [...SEM, ...MEN, ...TRI].forEach(([k, , , , v]) => { if (resp[k] && !jaContou(pessoa.id, k)) t += v; });
+  return t;
+}
+const ICONES = {"comunhao": "M12 2v4.5M10 3.7h4M3 9.5c2.8-1.5 5.8-1.5 9 .5 3.2-2 6.2-2 9-.5v10c-2.8-1.5-5.8-1.5-9 .5-3.2-2-6.2-2-9-.5zM12 10v10", "missao": "M3 10.5v3a1 1 0 0 0 1 1h2.5L12 19V5L6.5 9.5H4a1 1 0 0 0-1 1zM15.5 9a3.5 3.5 0 0 1 0 6M18.5 6a7.5 7.5 0 0 1 0 12", "discipulando": "M8 10.5a2.75 2.75 0 1 0 0-5.5 2.75 2.75 0 0 0 0 5.5zM2.5 19.5c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5M16.5 12a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM15 15.3a4.5 4.5 0 0 1 6.5 4.2", "batizando": "M12 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8 13.5a4 4 0 0 1 8 0M2.5 15c1.6 0 1.6-1 3.2-1s1.6 1 3.2 1 1.6-1 3.1-1 1.6 1 3.2 1 1.6-1 3.1-1 1.6 1 3.2 1M2.5 19c1.6 0 1.6-1 3.2-1s1.6 1 3.2 1 1.6-1 3.1-1 1.6 1 3.2 1 1.6-1 3.1-1 1.6 1 3.2 1", "ensinando": "M3 4.5h18v10.5H3zM12 15v2.5M8 21l4-3.5 4 3.5M7 8.5h6M7 11.5h3.5", "licao": "M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M10 3v6.5l2-1.5 2 1.5V3"};
+function linha(k, letra, titulo, texto, v, fundo) {
+  const on = !!resp[k], conta = jaContou(pessoa.id, k);
+  const selo = conta ? '<span class="selo vpts">já contou ' + (k === 'licao' ? 'no tri' : 'no mês') + '</span>' : '<span></span>';
+  return '<button class="item" role="switch" aria-checked="' + on + '" data-item="' + k + '"><span class="letra" style="background:' + fundo + '" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5B2906" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="' + (ICONES[k] || '') + '"/></svg></span><span><b>' + titulo + '</b><span>' + texto + '</span></span>' + selo + '<span class="trilho"></span></button>';
+}
+function quiz() {
+  const CURTO = { classe: 'Na classe', outra: 'Outra unidade', online: 'On-line', ausente: 'Ausente' };
+  const ICP = { classe: 'M4 21V10l8-6 8 6v11M9 21v-6h6v6', outra: 'M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10zM12 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', online: 'M3 5h18v11H3zM8 21h8M12 16v5', ausente: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9 9l6 6M15 9l-6 6' };
+  $('#q-pres').innerHTML = PRES.map(([id]) => '<button class="op2" role="radio" aria-checked="' + (resp.presenca === id) + '" data-pres="' + id + '"><svg viewBox="0 0 24 24" fill="none" stroke="#5B2906" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + ICP[id] + '"/></svg>' + CURTO[id] + '</button>').join('');
+  const esc1 = PRES.find((x) => x[0] === resp.presenca);
+  $('#q-pres-d').textContent = esc1 ? esc1[2] + (resp.presenca === 'ausente' && (pessoa.corrida || simula) ? ' Sem pontos de presença.' : '') : 'Como você participou da Escola Sabatina hoje?';
+  $('#q-sem').innerHTML = SEM.map((i) => linha(...i, '#F7BF94')).join('');
+  $('#q-men').innerHTML = MEN.map((i) => linha(...i, '#E1CBBA')).join('');
+  $('#q-tri').innerHTML = TRI.map((i) => linha(...i, '#EAEFF2')).join('') + (resp.licao ? '<div class="sub"><button class="item" role="switch" aria-checked="' + !!resp.assinatura + '" data-item="assinatura"><span><b>É assinatura?</b><span>Marque se a sua lição vem por assinatura.</span></span><span class="trilho"></span></button></div>' : '');
+  const q = $('#t-quiz');
+  q.classList.toggle('sem-pts', !pessoa.corrida && !simula);
+  q.classList.toggle('simula', !pessoa.corrida && simula);
+  const sb = $('#b-simula');
+  if (sb) { sb.setAttribute('aria-pressed', String(simula)); sb.textContent = simula ? 'Esconder simulação' : 'Ver simulação de pontos'; }
+  $('#q-vale').innerHTML = pessoa.corrida ? 'Este sábado vale<b>+' + pontos() + ' pts</b>'
+    : simula ? 'Na Corrida valeria<b>+' + pontos() + ' pts</b><button class="simbtn" id="b-simula" aria-pressed="true">Esconder</button>'
+    : 'Só a chamada<button class="simbtn" id="b-simula" aria-pressed="false">Ver quanto valeria na Corrida</button>';
+  const b = $('#b-salvar'); b.disabled = !resp.presenca; b.textContent = resp.presenca ? 'Salvar respostas' : 'Escolha sua presença';
+}
+function salvar() {
+  if (!resp || !resp.presenca) return;
+  const j = janela(), agora = new Date().toISOString();
+  const r = { id: novoId(), sabado: j.chave, pessoa_id: pessoa.id, nome: pessoa.nome,
+    tipo_presenca: resp.presenca, presenca: resp.presenca === 'ausente' ? 0 : 1 };
+  ITENS.forEach((k) => { r[k] = resp[k] ? 1 : 0; });
+  r.assinatura = resp.licao && resp.assinatura ? 1 : 0;
+  r.na_corrida = pessoa.corrida ? 1 : 0; r.pontos_simulados = pontos(); r.pontos = pessoa.corrida ? r.pontos_simulados : 0;
+  r.respondido_em = agora; r.origem = 'tablet'; r.status = 'pendente';
+  const ant = daSemana(pessoa.id);
+  if (ant && ant.status === 'pendente') { r.id = ant.id; db.respostas[db.respostas.indexOf(ant)] = r; }
+  else { if (ant) { ant.status = 'substituida'; r.substitui = ant.id; } db.respostas.push(r); }
+  if (!guardar()) return;
+  const ficou = online();
+  $('#ok-nome').textContent = 'Obrigado, ' + pessoa.nome.split(' ')[0] + '!';
+  $('#ok-quando').textContent = 'Registrado em ' + quandoTexto(new Date(agora)) + ', pelo tablet.';
+  $('#ok-pts').textContent = pessoa.corrida ? '+' + r.pontos + ' pts neste sábado' : (r.presenca ? 'Presença registrada' : 'Resposta registrada');
+  const cv = $('#ok-convite');
+  cv.hidden = pessoa.corrida;
+  cv.textContent = 'Na Corrida Missionária, esta resposta valeria +' + r.pontos_simulados + ' pts. Para entrar na Corrida, fale com a secretaria.';
+  const cx = $('#ok-caixa');
+  cx.className = 'caixa ' + (ficou ? 'on' : 'off');
+  cx.textContent = ficou ? 'Tem internet: sua resposta já está indo para a planilha.' : 'Sem internet agora: sua resposta ficou guardada no tablet e vai sozinha para a planilha quando a internet voltar.';
+  mostrar('t-ok'); status(); sincronizar();
+  let s = 8; clearInterval(contagem);
+  const tic = () => { $('#ok-conta').textContent = 'Voltando ao início em ' + s + ' s'; if (s-- <= 0) { clearInterval(contagem); inicio(); } };
+  tic(); contagem = setInterval(tic, 1000);
+}
+
+// ---------- Envio (fila) ----------
+async function sincronizar() {
+  if (enviando || !online()) return;
+  const lote = pendentes();
+  if (!lote.length) return;
+  enviando = true; status();
+  let deuCerto = false;
+  try {
+    let ok = lote.map((r) => r.id);
+    if (API_URL) {
+      if (!db.pin) throw new Error('sem PIN');
+      const js = await api('tabletEnviar', { pin: db.pin, itens: lote.map((r) => {
+        const respostas = { presenca: r.tipo_presenca, assinatura: !!r.assinatura };
+        ITENS.forEach((k) => { respostas[k] = !!r[k]; });
+        return { chave: r.id, pessoa: r.pessoa_id, aceite: true, respostas, em: Date.parse(r.respondido_em) };
+      }) });
+      ok = (js.feitos || []).filter((f) => f.ok).map((f) => f.chave);
+      const falhas = (js.feitos || []).filter((f) => !f.ok);
+      if (falhas.length) db.respostas.forEach((r) => { const f = falhas.find((x) => x.chave === r.id); if (f && r.status === 'pendente') { r.status = 'erro'; r.erro = f.erro; } });
+    } else {
+      await new Promise((r) => setTimeout(r, 1500)); // simulação do envio
+      if (!online()) throw new Error('caiu');
+    }
+    const quando = new Date().toISOString();
+    db.respostas.forEach((r) => { if (ok.includes(r.id) && r.status === 'pendente') { r.status = 'enviada'; r.enviado_em = quando; } });
+    db.ultimaSync = quando; guardar(); deuCerto = true;
+  } catch (e) { /* sem conexão de verdade: tenta de novo mais tarde */ }
+  enviando = false; status();
+  if (deuCerto && online() && pendentes().length) setTimeout(sincronizar, 1000);
+}
+
+// ---------- Painel ----------
+function painel() {
+  const j = janela(), at = atuais(), pend = pendentes().length;
+  const nums = [
+    [at.filter((r) => r.sabado === j.chave).length, 'respostas neste sábado (' + dm(j.chave) + ')', ''],
+    [pend, 'esperando internet', pend ? 'alerta' : ''],
+    [at.filter((r) => r.status === 'enviada').length, 'já enviadas', ''],
+    [db.ultimaSync ? hora(db.ultimaSync) : 'ainda não', 'último envio', '']
+  ];
+  $('#p-nums').innerHTML = nums.map(([n, t, c]) => '<div class="num ' + c + '"><b>' + esc(n) + '</b><span>' + esc(t) + '</span></div>').join('');
+  const lista = at.slice().sort((a, b) => b.respondido_em.localeCompare(a.respondido_em));
+  $('#p-lista').innerHTML = lista.length ? '<table class="stack"><thead><tr><th>Pessoa</th><th>Sábado</th><th>Respondeu</th><th>Pontos</th><th>Situação</th></tr></thead><tbody>' +
+    lista.map((r) => '<tr><td data-l="Pessoa">' + esc(r.nome) + '</td><td data-l="Sábado">' + esc(dm(r.sabado)) + '</td><td data-l="Respondeu">' + esc(hora(r.respondido_em)) + '</td><td data-l="Pontos">' + (r.na_corrida === 0 ? 'fora da Corrida' : '+' + esc(r.pontos)) + '</td><td data-l="Situação">' + (r.status === 'pendente' ? '<span class="sit p">esperando internet</span>' : '<span class="sit e">enviada</span>') + '</td></tr>').join('') + '</tbody></table>'
+    : '<p class="vazio">Nenhuma resposta ainda. Volte ao quiz e responda como uma das pessoas de teste.</p>';
+  if (document.activeElement !== $('#link-mat')) $('#link-mat').value = linkMat();
+  $('#link-status').textContent = linkMat() ? 'Link salvo neste tablet.' : 'Ainda sem link: por enquanto o QR code é só de exemplo.';
+  const s = $('#b-sim'); s.setAttribute('aria-checked', String(!!db.simSemInternet));
+  $('#sim-txt').textContent = db.simSemInternet ? 'Ligado: nada sai do tablet até você desligar.' : 'Desligado: usa a internet de verdade do tablet.';
+  $('#b-instalar').hidden = !promptInstalar;
+  const instalado = matchMedia('(display-mode: standalone)').matches;
+  $('#p-inst').textContent = instalado ? 'O app está instalado neste aparelho e abre mesmo sem internet. Lista de teste: ' + PESSOAS.length + ' pessoas' + (db.listaEm ? ', atualizada em ' + hora(db.listaEm) : '') + '.'
+    : naJanela ? 'Aqui dentro do Claude dá para testar o quiz e a fila, mas não instalar. Para instalar no tablet, abra o endereço do GitHub no Chrome do tablet e toque em Instalar app.'
+    : 'Para instalar: no Chrome do tablet, toque no menu (três pontinhos) e em Instalar app ou Adicionar à tela inicial.';
+}
+
+// ---------- Eventos ----------
+$('#q').addEventListener('input', buscar);
+$('#nasc').addEventListener('input', (e) => { const v = mascaraData(e.target.value); e.target.value = v; if (dataOk(v) && !$('#q').value) $('#q').focus(); buscar(); });
+$('#resultados').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (b) abrirQuiz(PESSOAS.find((p) => p.id === b.dataset.id)); });
+function abrirMatricula() {
+  // No tablet o formulário abre sempre pelo QR code, no celular da pessoa (com ou sem internet no tablet).
+  const link = linkMat();
+  const url = link || 'https://exemplo.com/matricula-a-mesa';
+  let svg = '';
+  try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); svg = qr.createSvgTag({ cellSize: 5, margin: 3, scalable: true, alt: 'QR code do formulário de matrícula' }); } catch (e) {}
+  $('#mat-qr').innerHTML = svg;
+  $('#mat-qr').hidden = !svg;
+  $('#mat-txt').textContent = link ? 'Aponte a câmera do seu celular para o código e preencha o pedido de matrícula no seu celular.'
+    : 'QR de exemplo: a secretaria ainda precisa colar o link do formulário no painel do tablet.';
+  $('#d-mat').showModal();
+}
+$('#b-matricula').addEventListener('click', abrirMatricula);
+$('#mat-fechar').addEventListener('click', () => $('#d-mat').close());
+$('#f-link').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const v = $('#link-mat').value.trim();
+  if (v && !/^https:\/\/\S+$/.test(v)) { $('#link-status').textContent = 'O link precisa começar com https://'; return; }
+  db.linkMatricula = v; guardar(); $('#link-mat').blur(); painel(); aviso(v ? 'Link do formulário salvo.' : 'Link apagado.');
+});
+$('#t-quiz').addEventListener('click', (e) => {
+  if (e.target.closest('#b-simula')) { simula = !simula; quiz(); $('#b-simula').focus(); return; }
+  const p = e.target.closest('[data-pres]'), it = e.target.closest('[data-item]');
+  if (p) resp.presenca = p.dataset.pres;
+  else if (it) resp[it.dataset.item] = !resp[it.dataset.item];
+  else return;
+  const foco = (p || it).dataset.pres ? '[data-pres="' + p.dataset.pres + '"]' : '[data-item="' + it.dataset.item + '"]';
+  quiz(); const f = $(foco); if (f) f.focus();
+});
+$('#b-voltar').addEventListener('click', inicio);
+$('#b-marca').addEventListener('click', () => { const on = $('#b-marca').getAttribute('aria-checked') !== 'true'; $('#b-marca').setAttribute('aria-checked', String(on)); $('#b-aceito').disabled = !on; });
+$('#b-aceito').addEventListener('click', () => { if (!aguardando) return; db.aceites = db.aceites || {}; db.aceites[aguardando.id] = { em: new Date().toISOString(), versao: 'v1' }; guardar(); const p = aguardando; aguardando = null; abrirQuiz(p); });
+$('#b-agora-nao').addEventListener('click', () => { aguardando = null; inicio(); });
+// O termo abre pelo QR code no celular da pessoa (funciona com ou sem internet no tablet): página Termos do próprio site
+function abrirTermo() {
+  let url = '';
+  try { url = new URL('../#Termo', location.href).href; } catch (e) {}
+  if (!/^https?:/.test(url)) url = 'https://venhaamesa.github.io/amesa/#Termo';
+  let svg = '';
+  try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); svg = qr.createSvgTag({ cellSize: 5, margin: 3, scalable: true, alt: 'QR code dos termos de uso e privacidade' }); } catch (e) {}
+  $('#termo-qr').innerHTML = svg; $('#termo-qr').hidden = !svg;
+  $('#termo-url').textContent = url.replace(/^https?:\/\//, '');
+  $('#d-termo').showModal();
+}
+$('#b-termo').addEventListener('click', abrirTermo);
+$('#termo-fechar').addEventListener('click', () => $('#d-termo').close());
+$('#b-cancelar').addEventListener('click', inicio);
+$('#b-naosou').addEventListener('click', inicio);
+$('#b-salvar').addEventListener('click', salvar);
+$('#b-proxima').addEventListener('click', () => { clearInterval(contagem); inicio(); });
+
+let pin = '';
+function pinPontos() { $$('#pin-pontos i').forEach((i, n) => i.classList.toggle('c', n < pin.length)); }
+$('#pin-tec').innerHTML = ['1','2','3','4','5','6','7','8','9','apagar','0','ok'].map((k) => '<button data-k="' + k + '"' + (k === 'apagar' ? ' style="font-size:17px"' : '') + (k === 'ok' ? ' style="font-size:20px"' : '') + '>' + (k === 'ok' ? 'Entrar' : k === 'apagar' ? 'Apagar' : k) + '</button>').join('');
+$('#b-painel').addEventListener('click', () => { pin = ''; pinPontos(); $('#pin-erro').textContent = ''; $('#d-pin').showModal(); });
+$('#pin-cancelar').addEventListener('click', () => $('#d-pin').close());
+$('#pin-tec').addEventListener('click', (e) => {
+  const k = e.target.closest('[data-k]'); if (!k) return;
+  const v = k.dataset.k;
+  if (v === 'apagar') pin = pin.slice(0, -1);
+  else if (v === 'ok' || pin.length < 4) { if (v !== 'ok') pin += v; }
+  pinPontos();
+  if (pin.length === 4 && (v === 'ok' || pin.length === 4)) {
+    if (API_URL) {
+      const tentado = pin;
+      const abrirPainel = () => { $('#pin-erro').textContent = ''; $('#d-pin').close(); mostrar('t-painel'); painel(); };
+      const errado = (msg) => { $('#pin-erro').textContent = msg; pin = ''; setTimeout(pinPontos, 300); };
+      if (db.pin && tentado === db.pin) {
+        // PIN igual ao da última vez que conferiu com o servidor: abre na hora, mesmo sem internet, e atualiza a lista por trás
+        abrirPainel();
+        if (online()) baixarLista(tentado, 10000).then((n) => { if (tela === 't-painel') painel(); aviso('Lista atualizada: ' + n + ' pessoas.'); })
+          .catch((e) => { if (e.codigo === 'pin') { db.pin = ''; guardar(); inicio(); aviso('O PIN mudou no Painel do site. Abra de novo com o PIN novo.'); } });
+      } else {
+        $('#pin-erro').textContent = 'Conferindo…';
+        baixarLista(tentado, 12000).then((n) => { abrirPainel(); aviso('Lista atualizada: ' + n + ' pessoas.'); })
+          .catch((e) => errado(e.codigo === 'pin' ? 'PIN errado. Tente de novo.'
+            : !db.pin ? 'Na primeira vez, o painel precisa de internet para conferir o PIN e baixar a lista. Depois funciona sem internet.'
+            : 'Sem internet: use o mesmo PIN da última vez que o painel abriu.'));
+      }
+    } else if (pin === PIN) { $('#d-pin').close(); mostrar('t-painel'); painel(); }
+    else { $('#pin-erro').textContent = 'PIN errado. Tente de novo.'; pin = ''; setTimeout(pinPontos, 300); }
+  }
+});
+$('#b-sair').addEventListener('click', inicio);
+$('#b-enviar').addEventListener('click', () => { if (!online()) aviso('Sem internet agora. As respostas continuam guardadas na fila.'); else if (!pendentes().length) aviso('Nada na fila: tudo já foi enviado.'); else sincronizar(); });
+$('#b-lista').addEventListener('click', () => {
+  if (!online()) { aviso('Precisa de internet para atualizar a lista.'); return; }
+  aviso('Atualizando a lista…');
+  if (API_URL) { baixarLista(db.pin).then((n) => { painel(); aviso('Lista atualizada: ' + n + ' pessoas.'); }).catch((e) => aviso('Não consegui atualizar: ' + e.message)); return; }
+  setTimeout(() => { db.listaEm = new Date().toISOString(); guardar(); painel(); aviso('Lista atualizada: ' + PESSOAS.length + ' pessoas (teste).'); }, 1000);
+});
+$('#b-sim').addEventListener('click', () => { db.simSemInternet = !db.simSemInternet; guardar(); status(); if (!db.simSemInternet) sincronizar(); });
+$('#b-copiar').addEventListener('click', () => {
+  const cols = ['id','sabado','pessoa_id','nome','tipo_presenca','presenca', ...ITENS, 'assinatura','na_corrida','pontos','pontos_simulados','respondido_em','origem','status','substitui'];
+  const txt = [cols.join(';'), ...atuais().map((r) => cols.map((c) => String(r[c] ?? '').replace(/;/g, ',')).join(';'))].join('\n');
+  $('#copia-area').value = txt;
+  const abrir = (msg) => { $('#copia-txt').textContent = msg; $('#d-copia').showModal(); };
+  try { navigator.clipboard.writeText(txt).then(() => abrir('Copiadas. Cole numa planilha do Google para conferir (separadas por ponto e vírgula).'), () => abrir('Não consegui copiar sozinho. Toque no quadro, selecione tudo e copie.')); }
+  catch (e) { abrir('Não consegui copiar sozinho. Toque no quadro, selecione tudo e copie.'); }
+});
+$('#copia-ok').addEventListener('click', () => $('#d-copia').close());
+$('#b-apagar').addEventListener('click', () => $('#d-conf').showModal());
+$('#conf-nao').addEventListener('click', () => $('#d-conf').close());
+$('#conf-sim').addEventListener('click', () => { db = { ...vazio(), linkMatricula: db.linkMatricula }; guardar(); $('#d-conf').close(); painel(); status(); aviso('Respostas de teste apagadas.'); });
+$('#b-instalar').addEventListener('click', async () => { if (!promptInstalar) return; promptInstalar.prompt(); try { await promptInstalar.userChoice; } catch (e) {} promptInstalar = null; painel(); });
+
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); promptInstalar = e; if (tela === 't-painel') painel(); });
+window.addEventListener('online', () => { status(); sincronizar(); });
+// Ao abrir com internet, atualiza a lista sozinho (se o PIN já foi digitado uma vez neste tablet)
+if (API_URL && db.pin && navigator.onLine) baixarLista(db.pin).catch(() => {});
+window.addEventListener('offline', status);
+document.addEventListener('pointerdown', () => { ultimoToque = Date.now(); });
+document.addEventListener('keydown', () => { ultimoToque = Date.now(); });
+
+// Se alguém largar o quiz no meio, volta ao início sem salvar (ninguém vê as respostas da pessoa anterior).
+setInterval(() => {
+  if ((tela === 't-quiz' || tela === 't-aceite') && Date.now() - ultimoToque > 90000) { inicio(); aviso('O quiz ficou parado e voltou ao início sem salvar.'); }
+  datas();
+}, 5000);
+setInterval(sincronizar, 20000);
+
+// Mantém a tela do tablet acesa enquanto o app estiver aberto (quando o aparelho permite).
+let trava = null;
+async function manterAcesa() { try { if ('wakeLock' in navigator && !trava && document.visibilityState === 'visible') { trava = await navigator.wakeLock.request('screen'); trava.addEventListener('release', () => { trava = null; }); } } catch (e) {} }
+document.addEventListener('pointerdown', manterAcesa, { once: true });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && trava === null && !naJanela) manterAcesa(); });
+
+try { if ('serviceWorker' in navigator && !naJanela && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js'); } catch (e) {}
+
+datas(); inicio(); sincronizar();
+}
+</script>
+</body>
+</html>
