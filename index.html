@@ -20,6 +20,15 @@ body{margin:0;background:#FEFAF4}
 #aviso{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:80;background:#2F3634;color:#fff;border-radius:999px;padding:10px 20px;font:700 15px Nunito,sans-serif;max-width:calc(100% - 32px);text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.2)}
 #aviso[hidden],#carregando[hidden],#teste[hidden]{display:none}
 #carregando{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(254,250,244,.75);font:800 17px Nunito,sans-serif;color:#5B2906}
+#barra-carga{position:fixed;left:50%;top:10px;z-index:80;width:min(360px,calc(100vw - 32px));transform:translate(-50%,-160%);opacity:0;transition:transform .28s ease,opacity .28s ease;pointer-events:none;background:#FFFFFF;border-radius:22px;box-shadow:0 10px 28px rgba(91,41,6,.22);padding:8px 22px 14px}
+#barra-carga.on{transform:translate(-50%,0);opacity:1}
+#barra-carga .trilho{position:relative;height:12px;margin-top:50px;border-radius:999px;background:#FDE3CF}
+#barra-carga .enche{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:999px;background:linear-gradient(90deg,#FD8B5B,#F9A15A)}
+#barra-carga img{position:absolute;bottom:4px;left:0;width:48px;height:auto;margin-left:-30px;animation:corre-mq .3s ease-in-out infinite alternate}
+#barra-carga.fim .enche,#barra-carga.fim img{transition:width .3s ease,left .3s ease}
+@keyframes corre-mq{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-5px) rotate(3deg)}}
+@media (prefers-reduced-motion:reduce){#barra-carga img{animation:none}}
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #carregando .bola{width:44px;height:44px;border-radius:50%;border:5px solid #F7BF94;border-top-color:#FD8B5B;animation:gira 0.9s linear infinite;margin-right:14px}
 @keyframes gira{to{transform:rotate(360deg)}}
 #teste{position:relative;z-index:60;background:#2F3634;color:#FEFAF4;font:700 14px/1.3 Nunito,sans-serif;text-align:center;padding:8px 12px}
@@ -33,11 +42,11 @@ body{margin:0;background:#FEFAF4}
 <body>
 <div id="teste" hidden>Versão de teste · só dados fictícios</div>
 <main id="pagina"></main>
-<div id="carregando" hidden role="status"><span class="bola" aria-hidden="true"></span>Carregando…</div>
+<div id="barra-carga" role="status" aria-live="polite"><span class="so-leitor" id="barra-txt"></span><div class="trilho"><div class="enche"></div><img src="img/mesaque-correndo-mini.webp" alt="" width="48" height="51"></div></div>
 <div id="aviso" role="status" hidden></div>
 <script src="config.js"></script>
-<script src="api.js"></script>
-<script src="paginas.js"></script>
+<script src="api.js?v=682378dd"></script>
+<script src="paginas.js?v=52b26334"></script>
 <script>
 {
 // ---------- Versão por aparelho ----------
@@ -161,7 +170,28 @@ function igualarFilhos(vivo, novo) {
 // ---------- Páginas ----------
 const raiz = document.getElementById('pagina');
 const estiloPagina = document.getElementById('estilo-pagina');
-const carregando = document.getElementById('carregando');
+// "Carregando…" da troca de página também usa a barrinha do Mesaque (só aparece se demorar)
+const carregando = { _on: false, set hidden(v) { const on = !v; if (on !== this._on) { this._on = on; API.carga(on ? 1 : -1); } }, get hidden() { return !this._on; } };
+// Barrinha que vai enchendo com o Mesaque correndo, enquanto o site fala com o servidor (botões, login, troca de página)
+(() => {
+  const barra = document.getElementById('barra-carga'), enche = barra.querySelector('.enche'), mq = barra.querySelector('img'), txt = document.getElementById('barra-txt');
+  let prog = 0, ativo = false, raf = 0, tMostrar = 0, tEsconder = 0;
+  const desenhar = () => { const v = (prog * 100).toFixed(1) + '%'; enche.style.width = v; mq.style.left = v; };
+  const passo = () => { prog += (0.92 - prog) * 0.012; desenhar(); raf = requestAnimationFrame(passo); };
+  window.addEventListener('amesa-carga', (e) => {
+    const n = e.detail || 0;
+    if (n > 0 && !ativo) {
+      ativo = true; clearTimeout(tEsconder);
+      tMostrar = setTimeout(() => { barra.classList.remove('fim'); prog = 0.04; desenhar(); barra.classList.add('on'); txt.textContent = 'Carregando…'; cancelAnimationFrame(raf); raf = requestAnimationFrame(passo); }, 120);
+    } else if (n === 0 && ativo) {
+      ativo = false; clearTimeout(tMostrar);
+      if (barra.classList.contains('on')) {
+        cancelAnimationFrame(raf); barra.classList.add('fim'); prog = 1; desenhar(); txt.textContent = '';
+        tEsconder = setTimeout(() => barra.classList.remove('on'), 420);
+      }
+    }
+  });
+})();
 if (window.CONFIG && CONFIG.teste) document.getElementById('teste').hidden = false;
 let atual = null, montada = null, versaoRota = 0;
 function aviso(t) {
@@ -223,6 +253,8 @@ async function rota() {
   }
   const bruto = decodeURIComponent(location.hash.slice(1));
   const [id, ancora] = bruto.split('~');
+  // link vazio (href="#") não é página: volta para onde estava, sem recarregar
+  if (!id && montada) { history.replaceState(null, '', '#' + montada); return; }
   if (!id || !PARA(id)) { location.replace('#Inicio'); return; }
   const base = id.replace(/-cel$/, '');
   const certo = aparelho() === 'celular' && PARA(base + '-cel') ? base + '-cel' : base;
@@ -263,6 +295,8 @@ document.addEventListener('click', (e) => {
   if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 window.addEventListener('hashchange', rota);
+// botões feitos com <a href="#">: fazem só a ação deles, sem mexer no endereço
+document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href="#"]'); if (a) e.preventDefault(); });
 telaPequena.addEventListener('change', () => rota());
 { const id0 = decodeURIComponent(location.hash.slice(1)).split('~')[0]; if (PARA(id0)) carregarPagina(id0).catch(() => {}); }
 API.iniciar().finally(rota);

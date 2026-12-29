@@ -22,9 +22,15 @@ const API = (() => {
   const areaDe = (chave) => (chave === 'publico' ? localStorage : sessionStorage);
   const cacheLer = (chave) => { try { return ler(PREF + chave, areaDe(chave)); } catch (e) { return null; } };
   const cacheGuardar = (chave, v) => { try { guardar(PREF + chave, v, areaDe(chave)); } catch (e) {} };
-  function cacheLimpar() {
-    [localStorage, sessionStorage].forEach((a) => { try { Object.keys(a).filter((k) => k.indexOf(PREF) === 0).forEach((k) => a.removeItem(k)); } catch (e) {} });
+  // manter: depois de uma gravação, os dados públicos continuam (aparecem na hora e se atualizam por trás)
+  function cacheLimpar(manter) {
+    const fica = manter ? [PREF + 'publico'] : [];
+    [localStorage, sessionStorage].forEach((a) => { try { Object.keys(a).filter((k) => k.indexOf(PREF) === 0 && fica.indexOf(k) < 0).forEach((k) => a.removeItem(k)); } catch (e) {} });
   }
+  // ---------- Barrinha de carregamento (o Mesaque correndo) ----------
+  let pendentes = 0;
+  function carga(n) { pendentes = Math.max(0, pendentes + n); try { window.dispatchEvent(new CustomEvent('amesa-carga', { detail: pendentes })); } catch (e) {} }
+  async function comBarra(fn) { carga(1); try { return await fn(); } finally { carga(-1); } }
   const semHora = (j) => JSON.stringify(Object.assign({}, j, { agora: 0 }));
   /** Usa o que está guardado (se houver) e busca a versão nova; quando ela chega diferente, redesenha a página. */
   let vezAtual = 0; // a página mudou? então a resposta que chegar atrasada não mexe na página nova
@@ -52,6 +58,10 @@ const API = (() => {
     e.codigo = cod; return e;
   }
   async function fb(rota, corpo) {
+    carga(1);
+    try { return await fbSem(rota, corpo); } finally { carga(-1); }
+  }
+  async function fbSem(rota, corpo) {
     let r;
     try { r = await fetch(FB + rota + '?key=' + encodeURIComponent(C.firebaseApiKey || ''), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }); }
     catch (e) { throw new Error('Sem conexão com a internet. Tente de novo.'); }
@@ -72,23 +82,52 @@ const API = (() => {
     novaSessao(j);
     return sessao.idToken;
   }
-  async function chamar(acao, dados) {
+  /** Que dados uma página usa: a ação de leitura, onde guardar e onde pôr. Serve para pedir os dados novos junto com uma gravação. */
+  function leituraDe(pagina) {
+    const D = window.DADOS;
+    const base = String(pagina || '').replace(/-cel$/, '');
+    if ((base === 'Perfil' || base === 'Missoes') && sessao) return { acao: 'perfil', dados: {}, chave: 'perfil:' + sessao.email, aplicar: (j) => { D.perfil = j; } };
+    if (PAINEL[base] && sessao) {
+      const filtro = ler('amesa-painel-filtro', sessionStorage) || {};
+      return { acao: PAINEL[base], dados: filtro, chave: 'painel:' + sessao.email + ':' + base + ':' + JSON.stringify(filtro), aplicar: (j) => { D.painel = j; } };
+    }
+    return null;
+  }
+  async function chamar(acao, dados, op) {
     if (!C.api || !/^https?:\/\//.test(C.api)) throw new Error('O endereço do servidor ainda não foi configurado (arquivo config.js).');
+    const gravando = !ehLeitura(acao);
+    if (gravando) carga(1);
+    try {
+    const le = op && op.recarregar ? leituraDe(op.recarregar) : null;
     let t = '';
     try { t = await token(); } catch (e) { t = ''; }
     let r;
-    try { r = await fetch(C.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ acao, dados: dados || {}, token: t, aparelho }) }); }
+    const corpo = { acao, dados: dados || {}, token: t, aparelho };
+    if (le) corpo.depois = { acao: le.acao, dados: le.dados };
+    try { r = await fetch(C.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corpo) }); }
     catch (e) { throw new Error('Sem conexão com a internet. Confira e tente de novo.'); }
     const j = await r.json().catch(() => ({ ok: false, erro: 'O servidor não respondeu direito. Tente de novo.' }));
-    if (j.ok && !ehLeitura(acao)) cacheLimpar();
+    if (j.ok && gravando) cacheLimpar(true);
+    if (j.ok && le) {
+      // os dados novos da página vieram junto; se o servidor ainda for o antigo, busca separado
+      if (j.recarga) { cacheGuardar(le.chave, j.recarga); le.aplicar(j.recarga); }
+      else { try { await carregar(op.recarregar, { fresco: true }); } catch (e) {} }
+    }
     if (!j.ok) {
       const e = new Error(j.erro || 'Algo deu errado.'); e.codigo = j.codigo;
       if (j.codigo === 'login') { sair(); }
       throw e;
     }
     return j;
+    } finally { if (gravando) carga(-1); }
   }
-  function avatarUrl(i) { return (window.AV_URLS || [])[Number(i) || 0] || (window.AV_URLS || [])[0] || ''; }
+  /** Depois de salvar o perfil ou entrar na Corrida: o servidor já devolve a pessoa; não precisa perguntar de novo */
+  function definirPessoa(p) {
+    if (!sessao || !p) return;
+    eu = Object.assign({}, eu || {}, { pessoa: p, email: sessao.email });
+    guardar('amesa-eu', eu); atualizarG();
+  }
+  function avatarUrl(i) { const L = window.AV_URLS || []; return L.length ? L[(Math.abs(Number(i) || 0)) % L.length] : ''; }
   function corAv(i) { return ((window.AV_CORES || [])[Number(i) || 0] || ['', '#2EB89E'])[1]; }
   function atualizarG() {
     const p = eu && eu.pessoa;
@@ -201,7 +240,7 @@ const API = (() => {
   }
 
   return {
-    iniciar, carregar, chamar, publico, entrar, criarConta, esqueci, novaSenha, excluirConta, sair, depois, comprimirFoto,
+    iniciar, carregar, chamar, publico, definirPessoa, comBarra, carga, entrar, criarConta, esqueci, novaSenha, excluirConta, sair, depois, comprimirFoto,
     avatarUrl, corAv, eu: () => eu, logado: () => !!sessao, recarregarEu: carregarEu,
     guardarSessao: (k, v) => guardar(k, v, sessionStorage), lerSessao: (k) => ler(k, sessionStorage)
   };
